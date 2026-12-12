@@ -18,5 +18,6 @@
     <string name="confirm_action_title">Security Confirmation</string>
     <string name="confirm_button">Confirm &amp; Execute</string>
     <string name="cancel_button">Cancel</string>
-    <string name="play_policy_note">Note: For personal sideloaded APK use, you can grant extra system access like Accessibility, Notification Listener, and Overlay directly in Android Settings.</string>
+    <string name="play_policy_note">Note: Android requires you to enable Special Access toggles manually on each system settings page for your security.</string>
+    <string name="accessibility_service_description">Allows Jarvis to read on-screen text and perform navigation actions when you ask by voice.</string>
 </resources>

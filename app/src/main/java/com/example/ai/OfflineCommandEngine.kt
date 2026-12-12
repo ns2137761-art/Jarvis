@@ -1,6 +1,8 @@
 package com.example.ai
 
 import com.example.data.preferences.JarvisSettings
+import com.example.service.JarvisAccessibilityService
+import com.example.service.JarvisNotificationListenerService
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -16,6 +18,67 @@ object OfflineCommandEngine {
         val lower = text.lowercase(Locale.ROOT)
         val name = settings.assistantName
         val boss = settings.userName
+
+        // 0. Notification reader & Accessibility screen intelligence
+        if (lower.contains("read my notifications") || lower.contains("read notifications") || lower.contains("notifications enna")) {
+            val notifs = JarvisNotificationListenerService.notifications.value
+            val reply = when {
+                !JarvisNotificationListenerService.isConnected.value ->
+                    "Notification Access is not enabled yet, $boss. Open Permissions and allow Notification Access for $name."
+                notifs.isEmpty() ->
+                    "You have no unread notifications right now, $boss."
+                else -> {
+                    val summary = notifs.take(3).joinToString(". ") { n ->
+                        val title = n.title.ifBlank { "Notification" }
+                        val body = n.text.take(80)
+                        "$title: $body"
+                    }
+                    "Here are your latest notifications, $boss. $summary"
+                }
+            }
+            return JarvisActionResult(
+                reply = reply,
+                action = ActionType.NONE,
+                source = "Notification Core",
+                rawJson = """{"action":"READ_NOTIFICATIONS","count":${notifs.size}}"""
+            )
+        }
+
+        if (lower.contains("what is on my screen") || lower.contains("read screen") || lower.contains("screen la enna")) {
+            val screenText = JarvisAccessibilityService.lastScreenText.value
+            val reply = when {
+                !JarvisAccessibilityService.isConnected.value ->
+                    "Accessibility Service is off, $boss. Enable $name in Android Accessibility settings so I can read your screen."
+                screenText.isBlank() ->
+                    "I don't see readable text on the current screen yet, $boss."
+                else ->
+                    "On your screen I see: ${screenText.take(220)}"
+            }
+            return JarvisActionResult(
+                reply = reply,
+                action = ActionType.NONE,
+                source = "Accessibility Core",
+                rawJson = """{"action":"READ_SCREEN"}"""
+            )
+        }
+
+        if (lower == "go back" || lower == "back po") {
+            val ok = JarvisAccessibilityService.performBack()
+            return JarvisActionResult(
+                reply = if (ok) "Going back, $boss." else "Enable Accessibility for $name to navigate by voice, $boss.",
+                action = ActionType.NONE,
+                source = "Accessibility Core"
+            )
+        }
+
+        if (lower == "go home" || lower == "home screen") {
+            val ok = JarvisAccessibilityService.performHome()
+            return JarvisActionResult(
+                reply = if (ok) "Returning to home screen, $boss." else "Enable Accessibility for $name to navigate by voice, $boss.",
+                action = ActionType.NONE,
+                source = "Accessibility Core"
+            )
+        }
 
         // 1. Emergency command
         if (lower.contains("emergency") || lower.contains("sos") || lower.contains("avasaram")) {
